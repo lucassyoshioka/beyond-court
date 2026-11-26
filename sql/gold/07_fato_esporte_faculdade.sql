@@ -32,7 +32,7 @@ SELECT
     genero,
     CAST(right(ano_letivo, 4) AS INTEGER)               AS ano,        -- '2024-2025' -> 2025
     max(CASE WHEN tem_time THEN 1 ELSE 0 END)           AS times,
-    sum(atletas)                                        AS atletas
+    CAST(sum(atletas) AS INTEGER)                       AS atletas  -- CAST: soma vira INTEGER (tipo que o Power BI entende)
 FROM por_genero
 WHERE tem_time OR atletas > 0          -- sem time e sem atleta = linha vazia, não entra
 GROUP BY ALL;

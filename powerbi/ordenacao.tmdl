@@ -1,0 +1,29 @@
+createOrReplace
+
+	ref table dim_divisao
+		column divisao
+			dataType: string
+			summarizeBy: none
+			sourceColumn: divisao
+			sortByColumn: ordem
+
+	ref table dim_esporte
+		column grupo
+			dataType: string
+			summarizeBy: none
+			sourceColumn: grupo
+			sortByColumn: grupo_ordem
+
+	ref table dim_genero
+		column genero
+			dataType: string
+			summarizeBy: none
+			sourceColumn: genero
+			sortByColumn: ordem
+
+	ref table dim_ano
+		column ano_letivo_curto
+			dataType: string
+			summarizeBy: none
+			sourceColumn: ano_letivo_curto
+			sortByColumn: ano

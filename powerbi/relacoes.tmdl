@@ -1,0 +1,85 @@
+createOrReplace
+
+	relationship r01_esporte_faculdade_unitid
+		fromColumn: fato_esporte_faculdade.unitid
+		toColumn: dim_faculdade.unitid
+
+	relationship r02_esporte_faculdade_esporte
+		fromColumn: fato_esporte_faculdade.esporte
+		toColumn: dim_esporte.esporte
+
+	relationship r03_esporte_faculdade_genero
+		fromColumn: fato_esporte_faculdade.genero
+		toColumn: dim_genero.genero
+
+	relationship r04_esporte_faculdade_ano
+		fromColumn: fato_esporte_faculdade.ano
+		toColumn: dim_ano.ano
+
+	relationship r05_bolsas_unitid
+		fromColumn: fato_bolsas_faculdade.unitid
+		toColumn: dim_faculdade.unitid
+
+	relationship r06_bolsas_genero
+		fromColumn: fato_bolsas_faculdade.genero
+		toColumn: dim_genero.genero
+
+	relationship r07_bolsas_ano
+		fromColumn: fato_bolsas_faculdade.ano
+		toColumn: dim_ano.ano
+
+	relationship r08_faculdade_divisao
+		fromColumn: dim_faculdade.divisao
+		toColumn: dim_divisao.divisao
+
+	relationship r09_ncaa_times_ano
+		fromColumn: fato_ncaa_times.ano
+		toColumn: dim_ano.ano
+
+	relationship r10_ncaa_times_divisao
+		fromColumn: fato_ncaa_times.divisao
+		toColumn: dim_divisao.divisao
+
+	relationship r11_ncaa_times_esporte
+		fromColumn: fato_ncaa_times.esporte
+		toColumn: dim_esporte.esporte
+
+	relationship r12_ncaa_times_genero
+		fromColumn: fato_ncaa_times.genero
+		toColumn: dim_genero.genero
+
+	relationship r13_internacionais_ano
+		fromColumn: fato_ncaa_internacionais.ano
+		toColumn: dim_ano.ano
+
+	relationship r14_internacionais_divisao
+		fromColumn: fato_ncaa_internacionais.divisao
+		toColumn: dim_divisao.divisao
+
+	relationship r15_internacionais_esporte
+		fromColumn: fato_ncaa_internacionais.esporte
+		toColumn: dim_esporte.esporte
+
+	relationship r16_internacionais_genero
+		fromColumn: fato_ncaa_internacionais.genero
+		toColumn: dim_genero.genero
+
+	relationship r17_brasileiros_ano
+		fromColumn: fato_brasileiros.ano
+		toColumn: dim_ano.ano
+
+	relationship r18_brasileiros_divisao
+		fromColumn: fato_brasileiros.divisao
+		toColumn: dim_divisao.divisao
+
+	relationship r19_brasileiros_esporte
+		fromColumn: fato_brasileiros.esporte
+		toColumn: dim_esporte.esporte
+
+	relationship r20_brasileiros_genero
+		fromColumn: fato_brasileiros.genero
+		toColumn: dim_genero.genero
+
+	relationship r21_escolas_municipio
+		fromColumn: fato_escolas.municipio_id
+		toColumn: dim_municipio.municipio_id

@@ -11,6 +11,16 @@ O objetivo **não** é provar que o negócio dá lucro. A pergunta é outra: **e
 3. Quanto custa cada tipo de faculdade e quanto a bolsa precisa cobrir?
 4. Em quais cidades brasileiras estão as escolas com o perfil certo (particular, com quadra, renda alta) para divulgação?
 
+## Dashboard (Power BI)
+
+| 1. Vagas | 2. Crescimento |
+|---|---|
+| ![Vagas](docs/img/powerbi_1_vagas.jpg) | ![Crescimento](docs/img/powerbi_2_crescimento.jpg) |
+| **3. Custo e bolsa** | **4. Escolas** |
+| ![Custo e bolsa](docs/img/powerbi_3_custo_bolsa.jpg) | ![Escolas](docs/img/powerbi_4_escolas.jpg) |
+
+Como reproduzir o relatório: [docs/power_bi.md](docs/power_bi.md).
+
 ## Fontes de dados (públicas e gratuitas)
 
 | Fonte | O que traz | Status |
@@ -45,6 +55,7 @@ beyond-court/
 ├── ingestion/       # scripts Python que baixam os dados
 ├── database/        # scripts que carregam os dados no banco DuckDB
 ├── sql/             # transformações SQL (silver e gold)
+├── powerbi/         # relatório (.pbix) e scripts TMDL de relações e medidas
 └── docs/            # diagramas e dicionário de dados
 ```
 
@@ -86,7 +97,13 @@ python -m venv .venv
 .\.venv\Scripts\python.exe database\rodar_sql.py gold
 ```
 
-6. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
+6. Exportar a gold para o Power BI (arquivos Parquet em `data/powerbi/`). O passo a passo do Power BI (carga, relações e medidas) está em [docs/power_bi.md](docs/power_bi.md):
+
+```powershell
+.\.venv\Scripts\python.exe database\exportar_gold.py
+```
+
+7. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
 
 ```powershell
 .\.venv\Scripts\python.exe database\abrir_banco.py
@@ -136,6 +153,7 @@ O que cada coluna das camadas silver e gold significa está no [dicionário de d
 - **INEP: vazio não é "não".** Escolas paralisadas ou extintas não têm infraestrutura preenchida; `tem_quadra` fica NULL (sem informação), não `false`.
 - **Gold em modelo estrela, com chaves naturais** (`unitid`, `municipio_id`, `esporte`, `divisao`, `ano`). Os dados são recarregados por inteiro a cada atualização, então não há histórico de mudanças a controlar e as chaves naturais deixam o modelo mais legível. Detalhes em [docs/modelo_gold.md](docs/modelo_gold.md).
 - **Escopo = divisões com bolsa atlética** (NCAA D1 e D2, NAIA D1 e D2, NJCAA D1 e D2), marcado em `gold.dim_divisao.em_escopo`. As demais divisões ficam na gold para comparação.
+- **Power BI lê arquivos Parquet**, e não o DuckDB direto. Assim não é preciso instalar driver ODBC; o Parquet guarda os tipos das colunas e é lido nativamente pelo Power BI. As somas da gold são convertidas para `INTEGER`, porque o tipo padrão do DuckDB para somas (`HUGEINT`, 128 bits) não existe no Power BI.
 - **Vagas = atletas no elenco.** Nenhuma fonte informa vagas abertas por ano; o tamanho dos elencos é a medida de vagas usada na pergunta 1.
 - **Natação e saltos juntos.** Algumas faculdades informam natação e saltos ornamentais em separado; na gold os atletas são somados e o time conta uma vez.
 - **Participação dos brasileiros calculada dentro da mesma fonte** (`atletas_brasileiros / atletas_estrangeiros` da planilha por país), porque a NCAA usa critérios diferentes de "estrangeiro" em cada planilha.

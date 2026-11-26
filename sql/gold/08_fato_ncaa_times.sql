@@ -11,15 +11,16 @@
 
 CREATE OR REPLACE TABLE gold.fato_ncaa_times AS
 WITH times AS (
+    -- CAST: o DuckDB faz somas no tipo HUGEINT, que o Power BI não entende
     SELECT ano, divisao, esporte, genero,
-           sum(times) AS times, sum(atletas) AS atletas
+           CAST(sum(times) AS INTEGER) AS times, CAST(sum(atletas) AS INTEGER) AS atletas
     FROM silver.ncaa_times
     GROUP BY ALL
 ),
 variacao AS (
     SELECT ano, divisao, esporte, genero,
-           sum(times_criados) AS times_criados,
-           sum(times_encerrados) AS times_encerrados
+           CAST(sum(times_criados) AS INTEGER) AS times_criados,
+           CAST(sum(times_encerrados) AS INTEGER) AS times_encerrados
     FROM silver.ncaa_times_variacao
     GROUP BY ALL
 )

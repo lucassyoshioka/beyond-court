@@ -18,8 +18,9 @@ SELECT
     divisao,
     esporte,
     genero,
-    sum(atletas)                                        AS atletas,
-    coalesce(sum(atletas) FILTER (WHERE NOT eua), 0)    AS atletas_estrangeiros,
-    coalesce(sum(atletas) FILTER (WHERE brasil), 0)     AS atletas_brasileiros
+    -- CAST: o DuckDB faz somas no tipo HUGEINT, que o Power BI não entende
+    CAST(sum(atletas) AS INTEGER)                                       AS atletas,
+    CAST(coalesce(sum(atletas) FILTER (WHERE NOT eua), 0) AS INTEGER)   AS atletas_estrangeiros,
+    CAST(coalesce(sum(atletas) FILTER (WHERE brasil), 0) AS INTEGER)    AS atletas_brasileiros
 FROM silver.ncaa_pais_esporte
 GROUP BY ALL;

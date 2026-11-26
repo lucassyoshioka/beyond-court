@@ -1,0 +1,47 @@
+createOrReplace
+
+	ref table fato_esporte_faculdade
+		measure 'Total de times' = SUM(fato_esporte_faculdade[times])
+			formatString: #,0
+		measure Vagas = SUM(fato_esporte_faculdade[atletas])
+			formatString: #,0
+		measure 'Faculdades com time' = CALCULATE(DISTINCTCOUNT(fato_esporte_faculdade[unitid]), fato_esporte_faculdade[times] = 1)
+			formatString: #,0
+
+	ref table fato_ncaa_times
+		measure 'Times NCAA' = SUM(fato_ncaa_times[times])
+			formatString: #,0
+		measure 'Atletas NCAA' = SUM(fato_ncaa_times[atletas])
+			formatString: #,0
+		measure 'Saldo de times NCAA' = SUM(fato_ncaa_times[saldo_times])
+			formatString: #,0
+
+	ref table fato_ncaa_internacionais
+		measure Internacionais = SUM(fato_ncaa_internacionais[atletas_internacionais])
+			formatString: #,0
+		measure '% Internacionais' = DIVIDE([Internacionais], SUM(fato_ncaa_internacionais[atletas]))
+			formatString: 0.0%
+
+	ref table fato_brasileiros
+		measure Brasileiros = SUM(fato_brasileiros[atletas_brasileiros])
+			formatString: #,0
+		measure '% Brasileiros entre estrangeiros' = DIVIDE([Brasileiros], SUM(fato_brasileiros[atletas_estrangeiros]))
+			formatString: 0.0%
+
+	ref table fato_bolsas_faculdade
+		measure 'Bolsa atletica (US$)' = SUM(fato_bolsas_faculdade[bolsa_atletica_usd])
+			formatString: $#,0
+		measure 'Bolsa media por atleta (US$)' = DIVIDE(CALCULATE([Bolsa atletica (US$)], dim_genero[genero] <> "Misto"), SUM(fato_bolsas_faculdade[atletas]))
+			formatString: $#,0
+		measure 'Custo mediano internacional (US$)' = MEDIAN(dim_faculdade[custo_anual_internacional_usd])
+			formatString: $#,0
+		measure '% do custo coberto pela bolsa' = DIVIDE([Bolsa media por atleta (US$)], [Custo mediano internacional (US$)])
+			formatString: 0.0%
+
+	ref table fato_escolas
+		measure 'Escolas-alvo' = CALCULATE(SUM(fato_escolas[escolas]), fato_escolas[perfil_alvo] = TRUE())
+			formatString: #,0
+		measure 'Alunos do EM nas escolas-alvo' = CALCULATE(SUM(fato_escolas[matriculas_ensino_medio]), fato_escolas[perfil_alvo] = TRUE())
+			formatString: #,0
+		measure 'Escolas-alvo por 100 mil hab.' = DIVIDE([Escolas-alvo], SUM(dim_municipio[populacao_estimada])) * 100000
+			formatString: #,0.0
