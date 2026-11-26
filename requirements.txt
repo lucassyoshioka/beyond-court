@@ -1,3 +1,4 @@
 certifi==2026.11.20
 duckdb==2.0.1
 openpyxl==3.1.5
+tzdata==2026.6

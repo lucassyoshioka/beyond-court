@@ -74,7 +74,19 @@ python -m venv .venv
 .\.venv\Scripts\python.exe database\carregar_bronze.py
 ```
 
-4. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
+4. Criar a camada silver (roda os arquivos de `sql/silver/` em ordem):
+
+```powershell
+.\.venv\Scripts\python.exe database\rodar_sql.py silver
+```
+
+5. Criar a camada gold (modelo estrela para o Power BI):
+
+```powershell
+.\.venv\Scripts\python.exe database\rodar_sql.py gold
+```
+
+6. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
 
 ```powershell
 .\.venv\Scripts\python.exe database\abrir_banco.py
@@ -87,8 +99,10 @@ O banco é um único arquivo DuckDB (`data/beyond_court.duckdb`). Cada camada é
 | Schema | Conteúdo | Tabelas |
 |---|---|---|
 | `bronze` | Cópia fiel dos arquivos, todas as colunas como texto, mais `_versao` e `_carregado_em` | `college_scorecard`, `eada_esportes` (uma linha por esporte por faculdade), `eada_instituicoes` (uma linha por faculdade), `ncaa_times_participantes`, `ncaa_times_criados_encerrados`, `ncaa_demografia`, `ncaa_pais_esporte`, `ncaa_pais_totais`, `inep_escolas` (uma linha por escola), `inep_matriculas` (uma linha por escola em atividade, com totais por etapa), `ibge_renda`, `ibge_populacao` (uma linha por município e variável) |
-| `silver` | Dados limpos e tipados | (em breve) |
-| `gold` | Modelo estrela para o Power BI | (em breve) |
+| `silver` | Dados limpos e tipados, nomes em português, códigos traduzidos | `faculdades`, `municipios`, `esportes`, `esportes_nomes`, `eada_instituicoes`, `eada_esportes`, `ncaa_times`, `ncaa_times_variacao`, `ncaa_atletas_demografia`, `ncaa_pais_totais`, `ncaa_pais_esporte`, `escolas` |
+| `gold` | Modelo estrela para o Power BI ([desenho e diagrama](docs/modelo_gold.md)) | Dimensões: `dim_ano`, `dim_genero`, `dim_esporte`, `dim_divisao`, `dim_faculdade`, `dim_municipio`. Fatos: `fato_esporte_faculdade`, `fato_ncaa_times`, `fato_ncaa_internacionais`, `fato_brasileiros`, `fato_bolsas_faculdade`, `fato_escolas` |
+
+O que cada coluna das camadas silver e gold significa está no [dicionário de dados](docs/dicionario_dados.md).
 
 ## Decisões
 
@@ -107,6 +121,25 @@ O banco é um único arquivo DuckDB (`data/beyond_court.duckdb`). Cada camada é
 - **INEP e IBGE se ligam pelo código de município de 7 dígitos** (verificado: 5.571 de 5.571).
 - **Certificados de segurança.** O servidor de downloads do INEP não envia o certificado intermediário da cadeia. Ele está guardado em `ingestion/certificados/` (é público, emitido pela GlobalSign) e a raiz vem da lista da Mozilla (pacote `certifi`). A verificação continua completa: a cadeia precisa chegar a uma raiz confiável.
 - **Downloads incompletos não passam por completos.** Todo download é gravado como `.parcial` e só ganha o nome final quando termina. Uma versão só conta como baixada quando o `_metadados.json` existe.
+- **Silver em SQL, um arquivo por tabela.** `sql/silver/NN_tabela.sql` cria `silver.tabela`; o executor `database/rodar_sql.py` roda os arquivos em ordem, cada um numa transação (se der erro, nada daquele arquivo é gravado).
+- **Conversões que falham alto.** Na silver, texto vira número com `CAST(NULLIF(valor, 'NA') AS ...)`: o marcador de vazio vira NULL, e qualquer outro valor inesperado faz o pipeline parar com erro, em vez de virar NULL em silêncio (`TRY_CAST`).
+- **Custo para estudante internacional.** O custo anual do College Scorecard usa a anuidade de residente do estado. Na silver, `custo_anual_internacional_usd` troca pela anuidade de não residente, que é o que um brasileiro paga. Nas públicas de 4 anos, a mediana sobe de US$ 23.971 para US$ 32.526.
+- **Esportes padronizados.** Cada fonte escreve os esportes de um jeito ("Track, Indoor", "Men's Indoor Track", "Track and Field (Indoor)"). `silver.esportes` é a lista oficial, com a marcação `esporte_quadra`, e `silver.esportes_nomes` traduz os nomes de todas as fontes. Se aparecer um nome sem tradução, o pipeline para com erro.
+- **Esportes de quadra:** basquete, vôlei, vôlei de praia, tênis, squash, badminton e tênis de mesa.
+- **Bolsa atlética por divisão.** Sim: NCAA D1 e D2, NAIA, NJCAA D1 e D2. Não: NCAA D3, NJCAA D3, CCCAA. **Pendente de verificação** (deixado vazio, sem chute): NWAC, USCAA, NCCAA, Independentes e Outras, que somam 188 faculdades.
+- **Problemas encontrados nas fontes da NCAA e como foram tratados:**
+  - *Saldo de times*: em 2 linhas de 2025-26 (D2), o "Net Gain" da NCAA não bate com criados − encerrados. O saldo é recalculado e o da fonte fica em `saldo_informado_fonte`.
+  - *Gênero*: na demografia, o gênero do atleta nem sempre é o do time (há mulheres em times masculinos, como no tiro esportivo, e homens em times femininos). As duas informações ficam em colunas separadas.
+  - *Linhas repetidas*: a planilha por país de 2022 repete alguns países no mesmo ano (ex.: SAMOA, MONTENEGRO, "Rifle (co-ed)" dos EUA). As repetições são somadas.
+- **Dois conceitos de "internacional".** Na demografia da NCAA, internacional = não cidadão, com visto. Nas planilhas por país, o critério é o endereço de origem. Os números não são diretamente comparáveis.
+- **INEP: códigos conferidos no dicionário oficial**, não pelo nome da coluna. Exemplo: `IN_COMUM_MEDIO_MEDIO` parece "oferece ensino médio", mas trata de alunos com deficiência em classes comuns. A oferta de ensino médio vem do número de matrículas.
+- **INEP: vazio não é "não".** Escolas paralisadas ou extintas não têm infraestrutura preenchida; `tem_quadra` fica NULL (sem informação), não `false`.
+- **Gold em modelo estrela, com chaves naturais** (`unitid`, `municipio_id`, `esporte`, `divisao`, `ano`). Os dados são recarregados por inteiro a cada atualização, então não há histórico de mudanças a controlar e as chaves naturais deixam o modelo mais legível. Detalhes em [docs/modelo_gold.md](docs/modelo_gold.md).
+- **Escopo = divisões com bolsa atlética** (NCAA D1 e D2, NAIA D1 e D2, NJCAA D1 e D2), marcado em `gold.dim_divisao.em_escopo`. As demais divisões ficam na gold para comparação.
+- **Vagas = atletas no elenco.** Nenhuma fonte informa vagas abertas por ano; o tamanho dos elencos é a medida de vagas usada na pergunta 1.
+- **Natação e saltos juntos.** Algumas faculdades informam natação e saltos ornamentais em separado; na gold os atletas são somados e o time conta uma vez.
+- **Participação dos brasileiros calculada dentro da mesma fonte** (`atletas_brasileiros / atletas_estrangeiros` da planilha por país), porque a NCAA usa critérios diferentes de "estrangeiro" em cada planilha.
+- **Quintis de renda por pontos de corte.** Municípios com a mesma renda ficam sempre no mesmo quintil (o `ntile` separava empates de forma arbitrária). Os grupos não têm tamanho exatamente igual: centenas de municípios têm renda mediana per capita igual a R$ 1.212, o salário mínimo de 2022.
 - **Bronze guarda tudo como texto.** A conversão de tipos (número, data) é feita na silver, de forma explícita.
 
 ## Limitações
@@ -114,5 +147,6 @@ O banco é um único arquivo DuckDB (`data/beyond_court.duckdb`). Cada camada é
 - **Dados de atletas por país só até 2022.** A NCAA retirou do site a planilha de atletas por país (D1 e D2); os links antigos retornam 404 (verificado em 26/11/2026). Versões antigas, cobrindo 2015–2022, estão preservadas no Wayback Machine e foram incorporadas. A NCAA D3 não tem dados por país. Para 2023–2025, a NCAA publica só o total de atletas "International" por esporte, sem o país. Detalhes em [docs/pesquisa_mercado.md](docs/pesquisa_mercado.md).
 - Para NAIA e NJCAA não existe dado de atletas internacionais. A EADA é usada para medir o tamanho do mercado, sem saber a nacionalidade.
 - No College Scorecard, o custo das faculdades públicas (`COSTT4_A`) usa a anuidade para residentes do estado. Estudante internacional paga a anuidade de não residente (`TUITIONFEE_OUT`), que é mais cara.
+- Os microdados do Censo Escolar 2025 não trazem endereço nem telefone das escolas: para divulgação há nome, município, distrito e CNPJ (privadas).
 - A renda por município é do Censo 2022 (o IBGE não mede renda municipal todo ano), enquanto a população é a estimativa de 2026. Boa Esperança do Norte (MT), criado depois do Censo, não tem dado de renda.
 - Na EADA, a bolsa atlética vem somada por masculino e feminino, não por esporte.
