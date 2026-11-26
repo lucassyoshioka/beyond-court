@@ -1,0 +1,7 @@
+# Dados baixados: grandes demais para o GitHub e podem ser baixados de novo pelos scripts
+data/
+
+# Arquivos temporários do Python
+__pycache__/
+*.pyc
+.venv/

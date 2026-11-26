@@ -1,0 +1,6 @@
+# Fim de linha padrão do Linux (LF) em todos os arquivos de texto,
+# para o projeto se comportar igual no Windows e no GitHub Actions.
+* text=auto eol=lf
+
+# Certificados: guardar exatamente como estão
+*.pem -text
