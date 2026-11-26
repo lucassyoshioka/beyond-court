@@ -173,7 +173,13 @@ Conferido em 26/11/2026: os 6 resultados bateram com o banco.
 
 Na maioria das páginas, adicione um filtro de página `dim_divisao[em_escopo] = Verdadeiro` (só divisões com bolsa atlética). Atenção: esse filtro não afeta `fato_escolas`, que não tem divisão.
 
-## 8. Páginas do relatório
+## 8. Tema e títulos
+
+- **Tema:** [powerbi/tema_beyond_court.json](../powerbi/tema_beyond_court.json), importado em **Design → Importar tema**. A 1ª cor (laranja, cor de quadra) fica com **Quadra** e a 2ª (azul-marinho) com **Futebol**, porque `grupo` está ordenado por `grupo_ordem`.
+- **Títulos:** cada gráfico tem um título que diz o achado (Formatar visual → Geral → Título), e o subtítulo automático foi desligado.
+- **Cabeçalhos da tabela de municípios:** renomeados só para o visual (duplo clique no campo em Colunas).
+
+## 9. Páginas do relatório
 
 O arquivo do relatório fica em `powerbi/beyond_court.pbix`. Páginas montadas:
 
@@ -195,6 +201,6 @@ Ideias originais de visuais, para referência:
 | Custo e bolsa | 3 | Barras: `Custo mediano internacional` e `Bolsa média por atleta` por divisão; mapa de `dim_faculdade` (latitude/longitude) |
 | Escolas | 4 | Mapa de municípios; tabela de municípios com `Escolas-alvo`, `Alunos do EM nas escolas-alvo` e renda; segmentação por `dim_municipio[quintil_renda]` e `porte` |
 
-## 9. Atualizar os dados
+## 10. Atualizar os dados
 
 Quando os dados mudarem: rode os comandos do passo 2 e, no Power BI, clique em **Página Inicial → Atualizar**.
