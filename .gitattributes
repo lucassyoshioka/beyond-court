@@ -4,3 +4,6 @@
 
 # Certificados: guardar exatamente como estão
 *.pem -text
+
+# Scripts .bat do Windows precisam de CRLF
+*.bat text eol=crlf

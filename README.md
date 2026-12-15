@@ -4,6 +4,20 @@ Projeto de portfólio de dados sobre uma empresa **fictícia** de intercâmbio e
 
 O objetivo **não** é provar que o negócio dá lucro. A pergunta é outra: **existe mercado?**
 
+## Principais achados
+
+**Sim, existe mercado, e o melhor ponto de partida é o vôlei feminino.**
+
+- **Há mais vagas na quadra que no futebol.** Em todas as divisões que oferecem bolsa atlética, os esportes de quadra têm mais atletas no elenco que o futebol, e a NCAA D1 e D2 tem cerca de 3 vezes mais times de quadra.
+- **O vôlei é o mercado validado.** O Brasil tem de 8% a 10% dos atletas estrangeiros no vôlei e no vôlei de praia, mais que no futebol masculino (6%). O vôlei feminino junta mercado grande (quase 20 mil vagas) e técnicos que já recrutam no Brasil.
+- **O basquete é a dúvida.** É um mercado grande, mas o Brasil tem só ~1% dos estrangeiros. Pode ser oportunidade ou barreira, e só uma pesquisa qualitativa responde.
+- **A bolsa raramente paga tudo.** Só na NCAA D1 a bolsa média cobre ~40% do custo anual de um estudante internacional. Nas outras divisões de 4 anos, cobre 15% a 20%. Os community colleges (NJCAA) são a porta de entrada mais barata.
+- **A divulgação começa em SP.** São 7.654 escolas-alvo no Brasil (particulares, com quadra e ensino médio). O estado de São Paulo concentra 28% delas, a maioria em municípios entre os 20% mais ricos do país.
+
+**Recomendação:** lançar com vôlei feminino, mirando a NCAA D1 (com a NJCAA como alternativa mais barata), e divulgar primeiro nas escolas-alvo da capital paulista e de cidades de alta densidade, como Santos, Jundiaí e Cotia.
+
+Análise completa: [dashboard Power BI](#dashboard-power-bi) e [notebook de análise exploratória](notebooks/01_analise_exploratoria.ipynb).
+
 ## Perguntas de negócio
 
 1. Nos esportes de quadra, quantas vagas e times existem nos EUA por divisão, comparado com o futebol?
@@ -42,6 +56,7 @@ Fontes públicas ──► Python (ingestão) ──► bronze ──► silver 
 - **Ingestão:** scripts Python em `ingestion/` baixam os arquivos.
 - **Banco:** DuckDB, organizado em camadas medalhão. As transformações são feitas em SQL (`sql/`).
 - **Dashboard:** Power BI, lendo a camada gold.
+- **Análise exploratória:** notebook em Python (pandas e matplotlib), lendo a mesma camada gold ([notebooks/](notebooks/)).
 - **Automação (futuro):** GitHub Actions.
 
 ## Estrutura de pastas
@@ -56,6 +71,7 @@ beyond-court/
 ├── database/        # scripts que carregam os dados no banco DuckDB
 ├── sql/             # transformações SQL (silver e gold)
 ├── powerbi/         # relatório (.pbix) e scripts TMDL de relações e medidas
+├── notebooks/       # análise exploratória em Python (pandas)
 └── docs/            # diagramas e dicionário de dados
 ```
 
@@ -103,7 +119,15 @@ python -m venv .venv
 .\.venv\Scripts\python.exe database\exportar_gold.py
 ```
 
-7. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
+7. Executar o notebook de análise exploratória, salvando os resultados nele (ou abrir `notebooks/01_analise_exploratoria.ipynb` no VS Code ou no Jupyter):
+
+```powershell
+.\.venv\Scripts\python.exe -m nbconvert --to notebook --execute --inplace notebooks\01_analise_exploratoria.ipynb
+```
+
+No Windows, dar dois cliques em `notebooks\executar_notebook.bat` faz a mesma coisa.
+
+8. (Opcional) Explorar o banco numa interface visual no navegador, em modo somente leitura (`Ctrl+C` fecha):
 
 ```powershell
 .\.venv\Scripts\python.exe database\abrir_banco.py
@@ -134,7 +158,7 @@ O que cada coluna das camadas silver e gold significa está no [dicionário de d
 - **INEP: só duas tabelas são extraídas do zip.** O Censo 2025 traz seis tabelas; usamos a `Tabela_Escola` e a `Tabela_Matricula`. Desde 2025 as matrículas por etapa (ex.: `QT_MAT_MED`, alunos no ensino médio) ficam na `Tabela_Matricula`, e não mais na tabela de escolas. As duas se ligam por `CO_ENTIDADE` (verificado: 100%). O zip completo fica guardado na bronze.
 - **INEP: CSVs em latin-1 com separador `;`.** Lidos como UTF-8, os acentos quebram ("S�o Paulo").
 - **IBGE via API.** Renda: tabela 10295 do Censo 2022 (rendimento domiciliar per capita médio e mediano; só a categoria "Total" de sexo, cor e idade). População: tabela 6579 (estimativa mais recente). A resposta JSON da API é guardada como veio e achatada para uma linha por município e variável no banco.
-- **Renda mediana em vez de média** (a definir na silver): a média é puxada para cima por poucas famílias muito ricas; a mediana representa melhor o morador típico.
+- **Renda mediana em vez de média**: a média é puxada para cima por poucas famílias muito ricas; a mediana representa melhor o morador típico.
 - **INEP e IBGE se ligam pelo código de município de 7 dígitos** (verificado: 5.571 de 5.571).
 - **Certificados de segurança.** O servidor de downloads do INEP não envia o certificado intermediário da cadeia. Ele está guardado em `ingestion/certificados/` (é público, emitido pela GlobalSign) e a raiz vem da lista da Mozilla (pacote `certifi`). A verificação continua completa: a cadeia precisa chegar a uma raiz confiável.
 - **Downloads incompletos não passam por completos.** Todo download é gravado como `.parcial` e só ganha o nome final quando termina. Uma versão só conta como baixada quando o `_metadados.json` existe.

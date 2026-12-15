@@ -2,3 +2,10 @@ certifi==2026.11.20
 duckdb==2.0.1
 openpyxl==3.1.5
 tzdata==2026.6
+
+# Análise exploratória (notebooks/)
+pandas==3.1.2
+pyarrow==26.0.1
+matplotlib==3.11.2
+nbconvert==7.18.0
+ipykernel==7.4.0
